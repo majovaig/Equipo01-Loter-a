@@ -20,17 +20,18 @@ public interface IModeloInicio {
     
     public List<CartaDTO> getCatalogoCartas();
     
-    public void mostrarVista(JugadorDTO j);
-    
+    // extra que salió
     public TipoMensaje getTipoMensaje();
     
+    // extra que salió
     public String getDetalleMensaje();
     
-    public void seleccionarCarta(Long idCarta);
-    
+    // extra que salió
     public Long getCartaSeleccionada();
     
+    // extra que salió
     public JugadorDTO getJugador();
     
+    // extra que salió
     public PartidaDTO getPartida();
 }

@@ -14,10 +14,10 @@ import java.util.function.BiConsumer;
  */
 public class ControlInicio {
     
-    private IModeloInicio modelo;
+    private ModeloInicio modelo;
     private BiConsumer<JugadorDTO, PartidaDTO> alIniciarPartida;
     
-    public ControlInicio(IModeloInicio modelo, BiConsumer<JugadorDTO, PartidaDTO> alIniciarPartida){
+    public ControlInicio(ModeloInicio modelo, BiConsumer<JugadorDTO, PartidaDTO> alIniciarPartida){
         this.modelo = modelo;
         this.alIniciarPartida = alIniciarPartida;
     }

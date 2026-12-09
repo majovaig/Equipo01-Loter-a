@@ -49,8 +49,7 @@ public class ModeloInicio implements IModeloInicio, IReceptorExterno {
         this.ip = ip;
         this.puerto = puerto;
     }
-    
-    @Override
+   
     public void seleccionarCarta(Long idCarta){
         CartaDTO carta = null;
         for(CartaDTO c : cartas){
@@ -115,7 +114,6 @@ public class ModeloInicio implements IModeloInicio, IReceptorExterno {
         return cartas;
     }
 
-    @Override
     public void mostrarVista(JugadorDTO j) {
         this.jugador = j;
         GetCatalogoDTO c = new GetCatalogoDTO(TipoMensaje.SOLICITAR_CATALOGO, "Solicitando el Catálogo de Cartas de la Partida.", jugador);
