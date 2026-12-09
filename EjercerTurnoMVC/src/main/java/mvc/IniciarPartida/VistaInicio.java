@@ -4,26 +4,83 @@
  */
 package mvc.IniciarPartida;
 
+import com.mycompany.loteria_comun.enums.TipoMensaje;
+import static com.mycompany.loteria_comun.enums.TipoMensaje.CARTA_ASIGNADA;
+import static com.mycompany.loteria_comun.enums.TipoMensaje.CATALOGO_DEVUELTO;
+import static com.mycompany.loteria_comun.enums.TipoMensaje.ERROR;
+import static com.mycompany.loteria_comun.enums.TipoMensaje.PARTIDA_ARRANCADA;
+import dtos.CartaDTO;
+import dtos.JugadorDTO;
+import java.awt.CardLayout;
+import java.util.List;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 /**
  *
  * @author maria
  */
-public class VistaInicio extends JFrame {
+public class VistaInicio extends JFrame implements IObserverInicio {
+    
+    private final RepresentacionMazo rm;
+    private final SelectorCarta sc;
+    private final ControlInicio control;
+    private List<CartaDTO> catalogo;
+    private final CardLayout cardLayout;
     
     /**
      * Creates new form VistaInicio
+     * @param control 
      */
-    public VistaInicio() {
+    public VistaInicio(ControlInicio control) {
         initComponents();
+        this.control = control;
+        this.sc = new SelectorCarta(this);
+        this.rm = new RepresentacionMazo(this);
+        this.cardLayout = new CardLayout();
+        pnlIntercambiable.setLayout(cardLayout);
+        
+        pnlIntercambiable.add(sc, "SELECTOR");
+        pnlIntercambiable.add(rm, "MAZO");
     }
     
-    public void mostrarVista(){}
+    public void mostrarVista(JugadorDTO j){
+        setLocationRelativeTo(null);
+        setVisible(true);
+        control.mostrarSelector(j);
+    }
     
-    public void seleccionarCarta(Long idCarta){}
+    public void seleccionarCarta(Long idCarta){
+        control.seleccionarCarta(idCarta);
+    }
     
-    public void mostrarSelector(){}
+    private void mostrarSelector(){
+        sc.mostrar(catalogo);
+        cardLayout.show(pnlIntercambiable, "SELECTOR");
+    }
+    
+    private void mostrarMazo(){
+        rm.mostrarMazoBaranjeadose();
+        cardLayout.show(pnlIntercambiable, "MAZO");
+    }
+    
+    @Override
+    public void update(IModeloInicio modelo) {
+        TipoMensaje tipo = modelo.getTipoMensaje();
+        List<CartaDTO> cartas = modelo.getCatalogoCartas();
+        Long carta = modelo.getCartaSeleccionada();
+        String detalle = modelo.getDetalleMensaje();
+        SwingUtilities.invokeLater(() -> {
+            switch (tipo) {
+                case CATALOGO_DEVUELTO -> { catalogo = cartas; mostrarSelector(); }
+                case CARTA_ASIGNADA -> { sc.mostrarCartaSeleccionada(carta, detalle); mostrarMazo(); }
+                case ERROR -> { JOptionPane.showMessageDialog(this, detalle); }
+                case PARTIDA_ARRANCADA -> { rm.detenerAnimacion(); control.cambiarVistaPartida(modelo.getJugador(), modelo.getPartida()); dispose(); }
+                default -> {}
+            }
+        });
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -41,11 +98,7 @@ public class VistaInicio extends JFrame {
         lblMe = new javax.swing.JLabel();
         lblXica = new javax.swing.JLabel();
         lblNa = new javax.swing.JLabel();
-        pnlCarta = new javax.swing.JPanel();
-        btnSeleccionar = new javax.swing.JButton();
-        btnBefore = new javax.swing.JButton();
-        btnNext = new javax.swing.JButton();
-        lblSelecciona = new javax.swing.JLabel();
+        pnlIntercambiable = new javax.swing.JPanel();
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
@@ -77,72 +130,37 @@ public class VistaInicio extends JFrame {
         lblNa.setForeground(new java.awt.Color(206, 17, 38));
         lblNa.setText("na");
 
-        javax.swing.GroupLayout pnlCartaLayout = new javax.swing.GroupLayout(pnlCarta);
-        pnlCarta.setLayout(pnlCartaLayout);
-        pnlCartaLayout.setHorizontalGroup(
-            pnlCartaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 271, Short.MAX_VALUE)
+        javax.swing.GroupLayout pnlIntercambiableLayout = new javax.swing.GroupLayout(pnlIntercambiable);
+        pnlIntercambiable.setLayout(pnlIntercambiableLayout);
+        pnlIntercambiableLayout.setHorizontalGroup(
+            pnlIntercambiableLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 683, Short.MAX_VALUE)
         );
-        pnlCartaLayout.setVerticalGroup(
-            pnlCartaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 322, Short.MAX_VALUE)
+        pnlIntercambiableLayout.setVerticalGroup(
+            pnlIntercambiableLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 528, Short.MAX_VALUE)
         );
-
-        btnSeleccionar.setBackground(new java.awt.Color(0, 104, 71));
-        btnSeleccionar.setFont(new java.awt.Font("Calistoga", 1, 18)); // NOI18N
-        btnSeleccionar.setForeground(new java.awt.Color(255, 255, 255));
-        btnSeleccionar.setText("Seleccionar");
-        btnSeleccionar.setBorderPainted(false);
-        btnSeleccionar.addActionListener(this::btnSeleccionarActionPerformed);
-
-        btnBefore.setBackground(new java.awt.Color(196, 160, 110));
-        btnBefore.setFont(new java.awt.Font("Calistoga", 1, 68)); // NOI18N
-        btnBefore.setForeground(new java.awt.Color(255, 255, 255));
-        btnBefore.setText("<");
-        btnBefore.setBorderPainted(false);
-        btnBefore.addActionListener(this::btnBeforeActionPerformed);
-
-        btnNext.setBackground(new java.awt.Color(196, 160, 110));
-        btnNext.setFont(new java.awt.Font("Calistoga", 1, 68)); // NOI18N
-        btnNext.setForeground(new java.awt.Color(255, 255, 255));
-        btnNext.setText(">");
-        btnNext.setBorderPainted(false);
-        btnNext.addActionListener(this::btnNextActionPerformed);
-
-        lblSelecciona.setFont(new java.awt.Font("Calistoga", 1, 20)); // NOI18N
-        lblSelecciona.setText("Selecciona tu carta:");
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
         jPanel1Layout.setHorizontalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(180, 180, 180)
-                .addComponent(btnBefore)
-                .addGap(0, 0, 0)
-                .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(pnlCarta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(btnNext, javax.swing.GroupLayout.PREFERRED_SIZE, 55, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(228, 228, 228))
+                .addGap(53, 53, 53)
+                .addComponent(pnlIntercambiable, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(41, 41, 41)
+                .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, 6, Short.MAX_VALUE))
             .addGroup(jPanel1Layout.createSequentialGroup()
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(320, 320, 320)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblSelecciona)
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addComponent(lblMe)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(lblXica, javax.swing.GroupLayout.PREFERRED_SIZE, 78, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(0, 0, 0)
-                                .addComponent(lblNa, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                        .addGap(291, 291, 291)
+                        .addComponent(lblMe)
+                        .addGap(0, 0, 0)
+                        .addComponent(lblXica)
+                        .addGap(0, 0, 0)
+                        .addComponent(lblNa))
                     .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(353, 353, 353)
-                        .addComponent(btnSeleccionar))
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(310, 310, 310)
+                        .addGap(271, 271, 271)
                         .addComponent(lblLoteria)))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
@@ -155,28 +173,16 @@ public class VistaInicio extends JFrame {
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblMe, javax.swing.GroupLayout.PREFERRED_SIZE, 25, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(lblXica)
-                    .addComponent(lblNa, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(lblNa, javax.swing.GroupLayout.PREFERRED_SIZE, 29, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addGap(42, 42, 42)
-                        .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, 301, Short.MAX_VALUE)
                         .addGap(217, 217, 217))
                     .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(lblSelecciona)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 11, Short.MAX_VALUE)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                                .addComponent(pnlCarta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED))
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                                .addComponent(btnNext, javax.swing.GroupLayout.PREFERRED_SIZE, 60, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(148, 148, 148))
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                                .addComponent(btnBefore)
-                                .addGap(123, 123, 123)))
-                        .addComponent(btnSeleccionar)
-                        .addGap(17, 17, 17))))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(pnlIntercambiable, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
@@ -193,31 +199,15 @@ public class VistaInicio extends JFrame {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void btnSeleccionarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSeleccionarActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnSeleccionarActionPerformed
-
-    private void btnBeforeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBeforeActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnBeforeActionPerformed
-
-    private void btnNextActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNextActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnNextActionPerformed
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnBefore;
-    private javax.swing.JButton btnNext;
-    private javax.swing.JButton btnSeleccionar;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JLabel lblLoteria;
     private javax.swing.JLabel lblMe;
     private javax.swing.JLabel lblNa;
-    private javax.swing.JLabel lblSelecciona;
     private javax.swing.JLabel lblXica;
-    private javax.swing.JPanel pnlCarta;
+    private javax.swing.JPanel pnlIntercambiable;
     // End of variables declaration//GEN-END:variables
 }

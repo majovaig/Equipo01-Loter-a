@@ -5,33 +5,24 @@
 package dispatcher;
 
 import cola.ColaMensajes;
+import cola.PaqueteRed;
 
 /**
  *
  * @author maria
  */
 class Dispatcher implements IDispatcher {
-    
-    /*
-    debería eliminarlo ? ... por lo mismo que abre-manda-cierra tal vez no tiene mucho sentido hacerlo atributo.
-    */
-    private ClienteTCP cliente; 
+
     private ColaMensajes cola;
     
-    /*
-    host -> el destino de la info (la compu)
-    puerto -> el destino de la info en dicha compu (la aplicación)
-    */
-    public Dispatcher(String host, int puerto){
-        cola = new ColaMensajes();
-        cliente = new ClienteTCP(host, puerto);
-        cola.suscribir(cliente);
+    public Dispatcher(ColaMensajes cola){
+        this.cola = cola;
     }
     
     // en el diagrama están el ip y el puerto pero el cliente ya tiene esa info 
     // así q como q está demás
     @Override
-    public void enviar(byte[] info){
-        cola.agregar(info);
+    public void enviar(byte[] info, String ip, int puerto){
+        cola.agregar(new PaqueteRed(info, ip, puerto));
     }
 }

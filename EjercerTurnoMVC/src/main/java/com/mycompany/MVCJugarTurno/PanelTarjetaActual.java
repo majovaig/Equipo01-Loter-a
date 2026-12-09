@@ -4,7 +4,7 @@
  */
 package com.mycompany.MVCJugarTurno;
 
-import dominio.Tarjeta;
+import dtos.TarjetaDTO;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -58,11 +58,11 @@ public class PanelTarjetaActual extends JPanel{
         add(lblTimer, BorderLayout.SOUTH);
     }
 
-    public void mostrarTarjetaActual(Tarjeta tarjeta) {
+    public void mostrarTarjetaActual(TarjetaDTO tarjeta) {
         mostrarTarjeta(tarjeta);
     }
 
-    public void mostrarTarjeta(Tarjeta tarjeta) {
+    public void mostrarTarjeta(TarjetaDTO tarjeta) {
         if (tarjeta == null) {
             lblNumero.setText("#");
             //No se me ocurrió como más ponerlo """bonito"""

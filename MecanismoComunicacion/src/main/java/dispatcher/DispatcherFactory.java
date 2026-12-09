@@ -4,13 +4,17 @@
  */
 package dispatcher;
 
+import cola.ColaMensajes;
+
 /**
  *
  * @author maria
  */
 public class DispatcherFactory {
     
-    public static IDispatcher crear(String host, int puerto){
-        return new Dispatcher(host, puerto);
+    public static IDispatcher crear(){
+        ColaMensajes cola = new ColaMensajes();
+        cola.suscribir(new ClienteTCP());
+        return new Dispatcher(cola);
     }
 }

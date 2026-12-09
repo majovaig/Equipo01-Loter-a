@@ -19,7 +19,7 @@ public enum NombreTarjeta {
     LA_ROSA("La rosa"), LA_CALAVERA("La calavera"), LA_CAMPANA("La campana"), EL_CANTARITO("El cantarito"),
     EL_VENADO("El venado"), EL_SOL("El sol"), LA_CORONA("La corona"), LA_CHALUPA("La chalupa"),
     EL_PINO("El pino"), EL_PESCADO("El pescado"), LA_PALMA("La palma"), LA_MACETA("La maceta"),
-    EL_ARPA("El arpa"), LA_RANA("La rana");
+    EL_ARPA("El arpa"), LA_RANA("La rana"), UNKNOWN("No Identificado");
 
     private final String etiqueta;
 

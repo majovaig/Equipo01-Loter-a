@@ -10,5 +10,5 @@ package cola;
  */
 public interface IObserverCola {
     
-    public void update(byte[] mensaje);
+    public void update(PaqueteRed paquete);
 }

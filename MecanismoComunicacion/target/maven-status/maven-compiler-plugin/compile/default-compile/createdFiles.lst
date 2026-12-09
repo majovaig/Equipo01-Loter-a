@@ -6,4 +6,5 @@ cola\IObserverCola.class
 dispatcher\IDispatcher.class
 receptor\Receptor.class
 receptor\IReceptorExterno.class
+cola\PaqueteRed.class
 dispatcher\Dispatcher.class

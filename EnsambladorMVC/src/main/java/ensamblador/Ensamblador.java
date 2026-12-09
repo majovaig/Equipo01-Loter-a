@@ -1,15 +1,18 @@
 package ensamblador;
 
-import com.mycompany.MVCJugarTurno.AdaptadorRedMVC;
 import com.mycompany.MVCJugarTurno.ControlTablero;
 import com.mycompany.MVCJugarTurno.ModeloTablero;
 import com.mycompany.MVCJugarTurno.VistaTablero;
 import dispatcher.DispatcherFactory;
 import dispatcher.IDispatcher;
 import dtos.JugadorDTO;
-import fachada.FachadaLoteria;
+import dtos.PartidaDTO;
 import java.io.IOException;
 import javax.swing.SwingUtilities;
+import mvc.IniciarPartida.ControlInicio;
+import mvc.IniciarPartida.ModeloInicio;
+import mvc.IniciarPartida.VistaInicio;
+import receptor.IReceptorExterno;
 import receptor.Receptor;
 import serializadora.ISerializadora;
 import serializadora.SerializadoraFactory;
@@ -20,12 +23,24 @@ import serializadora.SerializadoraFactory;
  * @author nafbr
  */
 public class Ensamblador {
+    
+    private static class EnrutadorMensajes implements IReceptorExterno {
+        private volatile IReceptorExterno actual;
+        void setActual(IReceptorExterno r) { actual = r; }
+        @Override public void update(byte[] mensaje){
+            IReceptorExterno r = actual;
+            if(r != null) r.update(mensaje);
+        }
+    }
 
+    private final EnrutadorMensajes enrutador = new EnrutadorMensajes();
+    private IDispatcher dispatcher;
+    private ISerializadora serializadora;
     private Receptor receptor;
-    private ModeloTablero modelo;
-    private VistaTablero vista;
-    private ControlTablero control;
-    private AdaptadorRedMVC adaptadorRed;
+    private String ip;
+    private int puerto;
+    private VistaInicio vistaInicio;
+    private ControlInicio controlInicio;
 
     /**
      * Ensambla el subsistema MVC Jugar Turno con el Mecanismo de Comunicación 
@@ -34,69 +49,49 @@ public class Ensamblador {
      * @param hostServidor IP o host del servidor Blackboard
      * @param puertoServidor puerto TCP del servidor Blackboard
      * @param puertoLocalCliente puerto local TCP donde escucha este cliente
-     * @param jugador datos del jugador local
      */
     public void EnsamblarMVCJugarTurno(
             String hostServidor,
             int puertoServidor,
-            int puertoLocalCliente,
-            JugadorDTO jugador) {
+            int puertoLocalCliente) {
 
-        String nombreJugador = jugador != null ? jugador.getNombre() : "Jugador";
-        this.modelo = new ModeloTablero(new FachadaLoteria(), nombreJugador);
-
-        IDispatcher dispatcher = DispatcherFactory.crear(hostServidor, puertoServidor);
-        ISerializadora serializadora = SerializadoraFactory.crearSerializadora();
-
-        this.adaptadorRed = new AdaptadorRedMVC(
-                modelo, dispatcher, serializadora, jugador, hostServidor, puertoServidor
-        );
-        this.control = new ControlTablero(modelo, adaptadorRed);
-        this.receptor = new Receptor(puertoLocalCliente, adaptadorRed);
-        this.adaptadorRed.setAccionDesconectar(this::detener);
-        this.vista = new VistaTablero(modelo, control);
+        ip = hostServidor;
+        puerto = puertoServidor;
+        dispatcher = DispatcherFactory.crear();
+        serializadora = SerializadoraFactory.crearSerializadora();
+        receptor = new Receptor(puertoLocalCliente, enrutador);
+        
+        ModeloInicio modelo = new ModeloInicio(serializadora, dispatcher);
+        modelo.setDestino(ip, puerto);
+        controlInicio = new ControlInicio(modelo, this::iniciarTablero);
+        vistaInicio = new VistaInicio(controlInicio);
+        modelo.suscribir(vistaInicio);
+        enrutador.setActual(modelo);        
     }
 
-    public void iniciarRed(String ipLocal, int puertoLocal) throws IOException {
-        if (receptor != null) {
-            receptor.iniciar();
-        }
-        if (adaptadorRed != null) {
-            adaptadorRed.registrarJugador(ipLocal, puertoLocal);
-        }
+    public void iniciar(JugadorDTO jugador) throws IOException {
+        receptor.iniciar();
+        vistaInicio.mostrarVista(jugador);
     }
-
-    public void iniciar(String ipLocal, int puertoLocal) throws IOException {
-        iniciarRed(ipLocal, puertoLocal);
-        if (vista != null) {
-            vista.iniciar();
-        }
+    
+    public void iniciarTablero(JugadorDTO jugadorConCarta, PartidaDTO p){
+        PartidaDTO partidaReal = (p != null) ? p : new PartidaDTO();
+        ModeloTablero modelo = new ModeloTablero(jugadorConCarta.getNombre(), jugadorConCarta, p);
+        modelo.cargarRivalesDesdePartida();
+        modelo.setDestino(ip, puerto);
+        modelo.setDispatcher(dispatcher);
+        modelo.setSerializadora(serializadora);
+        ControlTablero control = new ControlTablero(modelo, this::detener);
+        VistaTablero vista = new VistaTablero(modelo, control);
+        enrutador.setActual(modelo);
+        control.iniciarJuego();
+        vista.iniciar();
     }
 
     public void detener() {
         if (receptor != null) {
             receptor.detener();
         }
-    }
-
-    public Receptor getReceptor() {
-        return receptor;
-    }
-
-    public ModeloTablero getModelo() {
-        return modelo;
-    }
-
-    public VistaTablero getVista() {
-        return vista;
-    }
-
-    public ControlTablero getControl() {
-        return control;
-    }
-
-    public AdaptadorRedMVC getAdaptadorRed() {
-        return adaptadorRed;
     }
 
     public static void main(String[] args) {
@@ -110,12 +105,9 @@ public class Ensamblador {
 
         SwingUtilities.invokeLater(() -> {
             Ensamblador ensamblador = new Ensamblador();
-            ensamblador.EnsamblarMVCJugarTurno(hostServidor, puertoServidor, puertoLocalCliente, jugadorLocal);
+            ensamblador.EnsamblarMVCJugarTurno(hostServidor, puertoServidor, puertoLocalCliente);
             try {
-                ensamblador.iniciar("localhost", puertoLocalCliente);
-                System.out.println("Jugador: " + nombreJugador);
-                System.out.println("Escuchando en puerto local: " + puertoLocalCliente);
-                System.out.println("Conectado a servidor: " + hostServidor + ":" + puertoServidor);
+                ensamblador.iniciar(jugadorLocal);
             } catch (IOException ex) {
                 System.err.println("Error al iniciar cliente MVC: " + ex.getMessage());
                 ex.printStackTrace();

@@ -4,8 +4,10 @@
  */
 package com.mycompany.loteria_control;
 
+import com.mycompany.loteria_comun.enums.EstadoPartida;
 import com.mycompany.loteria_dominio.IObserverDominio;
 import com.mycompany.loteria_fuentes.FuenteConocimiento;
+import com.mycompany.loteria_fuentes.Griton;
 import com.mycompany.loteria_fuentes.IFuenteNotificable;
 import dtos.DominioDTO;
 import java.util.List;
@@ -20,6 +22,7 @@ public class Control implements IObserverDominio{
     private List<FuenteConocimiento> fuentesConocimiento;
     private List<IFuenteNotificable> notificables;
     private DominioDTO dominioActual;
+    private EstadoPartida estadoAnterior;
 
     public Control() {
         this.fuentesConocimiento = new CopyOnWriteArrayList<>();
@@ -40,7 +43,15 @@ public class Control implements IObserverDominio{
     
     @Override
     public void alCambiarEstado(DominioDTO dominio) {
+        EstadoPartida estado = dominio.getEstado();
         this.dominioActual = dominio;
+        if(estado == EstadoPartida.EN_CURSO && estadoAnterior != EstadoPartida.EN_CURSO){
+            for(FuenteConocimiento f : fuentesConocimiento){
+                if(f instanceof Griton griton){
+                    griton.iniciar();
+                }
+            }
+        }
         for(IFuenteNotificable notificable : notificables){
             notificable.notificarCambio(dominio);
         }
@@ -49,6 +60,7 @@ public class Control implements IObserverDominio{
                 fuente.detener();
             }
         }
+        estadoAnterior = estado;
     }
 
     public void suscribirFuente(FuenteConocimiento f) {

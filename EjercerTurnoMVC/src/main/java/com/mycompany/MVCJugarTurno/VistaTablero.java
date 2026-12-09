@@ -4,8 +4,7 @@
  */
 package com.mycompany.MVCJugarTurno;
 
-import dominio.Accion;
-import dominio.Casilla;
+import dtos.AccionDTO;
 import dtos.CasillaDTO;
 import dtos.JugadorDTO;
 import java.awt.BasicStroke;
@@ -26,7 +25,6 @@ import java.awt.geom.AffineTransform;
 import java.util.HashMap;
 import java.util.Map;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -301,15 +299,15 @@ public class VistaTablero extends JFrame implements IObserverTablero {
         return panel;
     }
 
-    private void actualizarBotonesAccion(java.util.List<Accion> acciones) {
+    private void actualizarBotonesAccion(java.util.List<AccionDTO> acciones) {
         if (panelBotonesAccion == null || acciones == null) {
             return;
         }
         if (botonesAccion.size() != acciones.size()) {
             panelBotonesAccion.removeAll();
             botonesAccion.clear();
-            for (Accion a : acciones) {
-                JButton b = new RoundedButton(a.getNombre());
+            for (AccionDTO a : acciones) {
+                JButton b = new RoundedButton(formatearNombreAccion(a.getNombre()));
                 b.setFont(new Font("SansSerif", Font.BOLD, 16));
                 b.setForeground(Color.WHITE);
                 b.setBackground(COLOR_BOTON);
@@ -321,26 +319,36 @@ public class VistaTablero extends JFrame implements IObserverTablero {
                 b.setMinimumSize(new Dimension(160, 30));
                 b.setMaximumSize(new Dimension(160, 30));
                 b.addActionListener(e -> onReclamar(a));
-                botonesAccion.put(a.getNombre(), b);
+                botonesAccion.put(a.getNombre().toString(), b);
                 panelBotonesAccion.add(b);
             }
             panelBotonesAccion.revalidate();
             panelBotonesAccion.repaint();
         }
-        for (Accion a : acciones) {
-            JButton b = botonesAccion.get(a.getNombre());
+        for (AccionDTO a : acciones) {
+            JButton b = botonesAccion.get(a.getNombre().toString());
             if (b != null && a.isRealizada()) {
                 b.setBackground(new Color(160, 180, 200));
                 b.setForeground(Color.DARK_GRAY);
             }
         }
     }
+    
+    private String formatearNombreAccion(com.mycompany.loteria_comun.enums.NombreAccion accion) {
+        if (accion == null) return "";
+        return switch (accion) {
+            case LLENA -> "Llena";
+            case CENTRO -> "Centro";
+            case LINEA -> "Chorro";
+            case CUATRO_ESQUINAS -> "Cuatro Esquinas";
+        };
+    }
 
-    private void onMarcarCasilla(Casilla casilla) {
+    private void onMarcarCasilla(CasillaDTO casilla) {
         control.marcarCasilla(casilla);
     }
 
-    private void onReclamar(Accion accion) {
+    private void onReclamar(AccionDTO accion) {
         control.reclamarPuntaje(accion);
     }
 

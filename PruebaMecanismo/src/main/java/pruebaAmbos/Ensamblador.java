@@ -18,7 +18,7 @@ public class Ensamblador {
     private Receptor receptor;
     
     public Prueba Ensamblar(String host, int puertoPropio, String destino, int puertoDestino){
-        IDispatcher dispatcher = DispatcherFactory.crear(destino, puertoDestino);    
+        IDispatcher dispatcher = DispatcherFactory.crear();    
         
         Prueba prueba = new Prueba(host, dispatcher, destino, puertoDestino);
         

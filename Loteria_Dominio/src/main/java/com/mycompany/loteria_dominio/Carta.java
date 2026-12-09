@@ -14,10 +14,11 @@ import java.util.List;
 class Carta {
 
     public static final int TAMANO = 4;
-
+    private long id;
     private final int numeroTablero;
     private final String imgTablero;
     private final List<Casilla> casillas = new ArrayList<>();
+    private boolean disponible;
 
     /**
      * @param tarjetas exactamente 16 tarjetas distintas, se acomodan por filas
@@ -31,6 +32,8 @@ class Carta {
         for (int i = 0; i < tarjetas.size(); i++) {
             casillas.add(new Casilla(tarjetas.get(i), i / TAMANO, i % TAMANO));
         }
+        disponible = true;
+        id = (long) numeroTablero;
     }
 
     /**
@@ -114,5 +117,17 @@ class Carta {
 
     public List<Casilla> getCasillas() {
         return Collections.unmodifiableList(casillas);
+    }
+    
+    public boolean isDisponible(){
+        return disponible;
+    }
+    
+    public void setOcupada(){
+        disponible = false;
+    }
+    
+    public Long getId(){
+        return id;
     }
 }

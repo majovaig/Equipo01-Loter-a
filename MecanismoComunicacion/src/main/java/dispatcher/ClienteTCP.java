@@ -5,6 +5,7 @@
 package dispatcher;
 
 import cola.IObserverCola;
+import cola.PaqueteRed;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
@@ -14,19 +15,11 @@ import java.net.Socket;
  * @author maria
  */
 class ClienteTCP implements IObserverCola {
-
-    private String host;
-    private int puerto;
     
-    public ClienteTCP(String host, int puerto){
-        this.host = host;
-        this.puerto = puerto;
-    }
-    
-    private void enviar(byte[] info){
-        try(Socket socketClienteTCP = new Socket(host, puerto);
+    private void enviar(PaqueteRed paquete){
+        try(Socket socketClienteTCP = new Socket(paquete.getIp(), paquete.getPuerto());
             OutputStream out = socketClienteTCP.getOutputStream()) {
-            out.write(info);
+            out.write(paquete.getDatos());
             out.flush();
             socketClienteTCP.close();
         } catch(IOException e){
@@ -36,8 +29,8 @@ class ClienteTCP implements IObserverCola {
     }
     
     @Override
-    public void update(byte[] mensaje){
-        enviar(mensaje);
+    public void update(PaqueteRed paquete){
+        enviar(paquete);
     }
     
 }

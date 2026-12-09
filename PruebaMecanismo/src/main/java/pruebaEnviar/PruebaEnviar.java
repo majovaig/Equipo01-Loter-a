@@ -15,9 +15,9 @@ import java.nio.charset.StandardCharsets;
 public class PruebaEnviar {
     
     public static void main(String[] args) throws InterruptedException {
-        IDispatcher dispatcher = DispatcherFactory.crear("localhost", 5000);
+        IDispatcher dispatcher = DispatcherFactory.crear();
         for(int i = 1; i <= 3; i++){
-            dispatcher.enviar(("mensaje " + i).getBytes(StandardCharsets.UTF_8));
+            //dispatcher.enviar(("mensaje " + i).getBytes(StandardCharsets.UTF_8));
         }
         Thread.sleep(1000);
     }

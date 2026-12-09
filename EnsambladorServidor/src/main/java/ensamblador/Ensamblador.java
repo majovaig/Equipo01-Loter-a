@@ -9,6 +9,7 @@ import com.mycompany.loteria_fuentes.Griton;
 import com.mycompany.loteria_fuentes.IFuenteNotificable;
 import com.mycompany.loteria_interceptorared.Receptora;
 import dispatcher.DispatcherFactory;
+import dispatcher.IDispatcher;
 import dtos.JugadorDTO;
 import java.io.IOException;
 import java.util.List;
@@ -34,6 +35,7 @@ public class Ensamblador {
     private Control control;
     private IDominio dominio;
     private Receptor receptorRed;
+    private IDispatcher dispatcher = DispatcherFactory.crear();
     // estas clases exóticas de array list es para que sean compartidas entre el control y las puedan
     // modificar mientras el gritón y la red las recorren en otros hilos.
     private final List<FuenteConocimiento> fuentes = new CopyOnWriteArrayList<>();
@@ -56,7 +58,7 @@ public class Ensamblador {
                 puertoServidor,
                 hostCliente,
                 puertoCliente,
-                new JugadorDTO(1L, "JugadorRemoto", "avatar_1"),
+                new JugadorDTO((long) puertoCliente, "JugadorRemoto", "avatar_1"),
                 DominioFactory.crear()
         );
     }
@@ -115,10 +117,15 @@ public class Ensamblador {
             }
         }
         ClienteRemoto nuevo = new ClienteRemoto(jugador, SerializadoraFactory.crearSerializadora(), dominio);
-        nuevo.setDispatcher(DispatcherFactory.crear(hostCliente, puertoCliente));
+        nuevo.setDestino(hostCliente, puertoCliente);
+        nuevo.setDispatcher(dispatcher);
         receptora.agregarFuente(nuevo);
         control.suscribirFuente(nuevo);
         control.suscribirNotificable(nuevo);
+        if(jugador != null && jugador.getId() != null){
+            clientesPorId.put(jugador.getId(), nuevo);
+            dominio.registrarJugador(jugador);
+        }
         if (jugador != null && jugador.getId() != null) {
             clientesPorId.put(jugador.getId(), nuevo);
         }
@@ -132,9 +139,6 @@ public class Ensamblador {
 
     public void iniciar() throws IOException {
         receptorRed.iniciar();
-        if (griton != null) {
-            griton.iniciar();
-        }
     }
 
     public void detener() {
@@ -168,12 +172,12 @@ public class Ensamblador {
         int puertoCliente = args.length > 2 ? Integer.parseInt(args[2]) : 7001;
 
         Ensamblador servidor = Ensamblador.EnsambladorClienteRemoto(puertoServidor, hostCliente, puertoCliente);
-        servidor.agregarClienteRemoto(hostCliente, puertoCliente);
+        servidor.agregarClienteRemoto(hostCliente, puertoCliente + 1);
         try {
             servidor.iniciar();
             System.out.println("Servidor escuchando en el puerto " + puertoServidor);
             System.out.println("Cliente 1 en Servidor:" + puertoServidor + " | Cliente:" + hostCliente + ":" + puertoCliente);
-            System.out.println("Cliente 2 en Servidor:" + (puertoServidor + 10) + " | Cliente:" + hostCliente + ":" + (puertoCliente + 1));
+            System.out.println("Cliente 2 en Servidor:" + puertoServidor + " | Cliente:" + hostCliente + ":" + (puertoCliente + 1));
             System.out.println("Presiona ENTER para sacar tarjeta, o escribe 'salir' para detener.");
 
             try (Scanner scanner = new Scanner(System.in)) {

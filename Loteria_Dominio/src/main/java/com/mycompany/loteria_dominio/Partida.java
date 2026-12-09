@@ -2,7 +2,10 @@ package com.mycompany.loteria_dominio;
 
 import com.mycompany.loteria_comun.enums.EstadoPartida;
 import com.mycompany.loteria_comun.enums.NombreAccion;
+import com.mycompany.loteria_comun.enums.TipoMensaje;
+import dtos.CartaDTO;
 import dtos.DominioDTO;
+import dtos.JugadorDTO;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,13 +22,15 @@ class Partida {
     private final Mazo mazo;
     private final MazoTirado tirado;
     private boolean terminada;
-    private EstadoPartida estado = EstadoPartida.EN_CURSO;
+    private EstadoPartida estado = EstadoPartida.SELECCIONANDO_CARTAS;
     private String ultimoError = "";
     private Long idJugadorError;
+    private CatalogoCartas cartas;
     
     public Partida() {
-        this.mazo = new Mazo(CatalogoLoteria.todas());
-        this.mazo.barajar();
+        List<Tarjeta> tarjetas = CatalogoLoteria.todas();
+        this.mazo = new Mazo(tarjetas);
+        this.cartas = new CatalogoCartas(tarjetas);
         this.tirado = new MazoTirado();
         this.acciones.addAll(CatalogoLoteria.accionesPorDefecto());
         actualizarDominioDTO();
@@ -39,15 +44,17 @@ class Partida {
         actualizarDominioDTO();
     }
 
-    public void agregarJugador(Jugador j) {
+    public synchronized void agregarJugador(Jugador j) {
         if (j != null) {
             jugadores.add(j);
             actualizarDominioDTO();
-            notificar();
+            this.dominio.setTipoEvento(TipoMensaje.JUGADOR_REGISTRADO);
+            notificarATodos();
         }
     }
 
-    public void registrarJugador(dtos.JugadorDTO dto) {
+    // xq recibe dtos?????
+    public synchronized void registrarJugador(dtos.JugadorDTO dto) {
         if (dto == null) {
             return;
         }
@@ -63,13 +70,13 @@ class Partida {
                 ? dto.getNombre()
                 : "Jugador " + id;
         String imagen = dto.getImagen() != null ? dto.getImagen() : "avatar_" + id;
-        Carta carta = new Carta(jugadores.size() + 1, CatalogoLoteria.tablaAleatoria());
-        Jugador nuevo = new Jugador(id, nombre, imagen, carta);
+        Jugador nuevo = new Jugador(id, nombre, imagen);
         jugadores.add(nuevo);
         ultimoError = "";
         idJugadorError = null;
         actualizarDominioDTO();
-        notificar();
+        this.dominio.setTipoEvento(TipoMensaje.JUGADOR_REGISTRADO);
+        notificarATodos();
     }
 
     public List<Jugador> getJugadores() {
@@ -96,15 +103,16 @@ class Partida {
         return tirado.getUltimaTarjeta();
     }
     
-    public void suscribir(IObserverDominio s) {
+    public synchronized void suscribir(IObserverDominio s) {
         if (s != null && !suscriptores.contains(s)) {
             suscriptores.add(s);
         }
     }
     
-    public Tarjeta sacarTarjeta() {
+    public synchronized Tarjeta sacarTarjeta() {
         if (mazo.estaVacio()) {
             terminarPartida();
+            this.dominio.setTipoEvento(TipoMensaje.PARTIDA_TERMINADA);
             return null;
         }
         Tarjeta t = mazo.getTarjetaRandom();
@@ -113,7 +121,8 @@ class Partida {
         ultimoError = "";
         idJugadorError = null;
         actualizarDominioDTO();
-        notificar();
+        this.dominio.setTipoEvento(TipoMensaje.TARJETA_TIRADA);
+        notificarATodos();
         return t;
     }
     
@@ -121,6 +130,21 @@ class Partida {
         for (IObserverDominio s : suscriptores) {
             s.alCambiarEstado(dominio);
         }
+    }
+    
+    private void notificarATodos(){
+        dominio.setJugadorNotificado(null);
+        notificar();
+    }
+    
+    private synchronized void notificarA(Jugador j){
+        if(j == null){
+            notificarATodos();
+            return;
+        }
+        dominio.setJugadorNotificado(MapperDominio.aJugadorDTO(j));
+        notificar();
+        
     }
     
     public Jugador getJugador(Long id) {
@@ -133,7 +157,7 @@ class Partida {
         return null;
     }
     
-    public void reclamarAccion(NombreAccion accion, Long idJugador) {
+    public synchronized void reclamarAccion(NombreAccion accion, Long idJugador) {
         Accion accionReclamada = null;
         for (Accion a : acciones) {
             if (a.getNombre() == accion) {
@@ -141,22 +165,29 @@ class Partida {
                 break;
             }
         }
+        Jugador j = getJugador(idJugador);
+        boolean exito = false;
+
         if (accionReclamada != null && !accionReclamada.isRealized()) {
-            Jugador j = getJugador(idJugador);
             if (j != null && j.reclamarAccion(accionReclamada)) {
                 String nombreJugada = switch (accionReclamada.getNombre()) {
-                    case LINEA -> "Chorro";
-                    case CUATRO_ESQUINAS -> "Cuatro Esquinas";
-                    case CENTRO -> "Centro";
-                    case LLENA -> "Llena";
+                    case LINEA ->
+                        "Chorro";
+                    case CUATRO_ESQUINAS ->
+                        "Cuatro Esquinas";
+                    case CENTRO ->
+                        "Centro";
+                    case LLENA ->
+                        "Llena";
                 };
                 ultimoError = j.getNombre() + " reclamó " + nombreJugada
                         + " (+" + accionReclamada.getPuntaje() + " pts)";
                 idJugadorError = null;
+                exito = true;
                 if (accionReclamada.getNombre() == NombreAccion.LLENA) {
                     ganador = j;
                     j.setGanador();
-                    terminarPartida();
+                    marcarTerminada();
                 }
             } else {
                 ultimoError = "No cumples con el patrón requerido para esa jugada.";
@@ -166,15 +197,30 @@ class Partida {
             ultimoError = "Esa jugada ya fue reclamada o no está disponible.";
             idJugadorError = idJugador;
         }
+
         actualizarDominioDTO();
-        notificar();
+
+        if (exito) {
+            if (terminada) {
+                this.dominio.setTipoEvento(TipoMensaje.PARTIDA_TERMINADA);
+            } else {
+                this.dominio.setTipoEvento(TipoMensaje.ACCION_RECLAMADA);
+            }
+            this.dominio.setJugadorNotificado(MapperDominio.aJugadorDTO(j));
+            notificar();
+        } else {
+            this.dominio.setTipoEvento(TipoMensaje.ERROR);
+            notificarA(j);
+        }
     }
     
-    public void marcarCasilla(Long idCasilla, Long idJugador) {
+    public synchronized void marcarCasilla(Long idCasilla, Long idJugador) {
         Tarjeta t = tirado.getUltimaTarjeta();
         Jugador j = getJugador(idJugador);
+        boolean exito = false;
+
         if (j != null && t != null && idCasilla != null) {
-            boolean exito = j.marcarCasilla(idCasilla, t);
+            exito = j.marcarCasilla(idCasilla, t);
             if (exito) {
                 ultimoError = "";
                 idJugadorError = null;
@@ -186,21 +232,95 @@ class Partida {
             ultimoError = "Aún no hay una tarjeta cantada válida para marcar.";
             idJugadorError = idJugador;
         }
+
         actualizarDominioDTO();
-        notificar();
+
+        if (exito) {
+            this.dominio.setTipoEvento(TipoMensaje.CASILLA_MARCADA);
+            this.dominio.setJugadorNotificado(MapperDominio.aJugadorDTO(j));
+            notificar(); 
+        } else {
+            this.dominio.setTipoEvento(TipoMensaje.ERROR);
+            notificarA(j);
+        }
     }
     
-    public void terminarPartida() {
+    public synchronized void terminarPartida() {
+        marcarTerminada();
+        actualizarDominioDTO();
+        this.dominio.setTipoEvento(TipoMensaje.PARTIDA_TERMINADA);
+        notificarATodos();
+    }
+    
+    private void marcarTerminada(){
         this.terminada = true;
         this.estado = EstadoPartida.TERMINADA;
-        actualizarDominioDTO();
-        notificar();
     }
 
     private void actualizarDominioDTO() {
         this.dominio = MapperDominio.aDominioDTO(this, tirado.getUltimaTarjeta(), ultimoError, terminada);
+        List<JugadorDTO> js = new ArrayList<>();
+        for(Jugador j : jugadores){
+            js.add(MapperDominio.aJugadorDTO(j));
+        }
+        this.dominio.setJugadores(js);
         if (this.dominio != null) {
             this.dominio.setIdJugadorError(idJugadorError);
         }
+    }
+    
+    public synchronized void seleccionarCarta(Long idCarta, Long idJugador) {
+        Jugador j = getJugador(idJugador);
+        if (j == null) {
+            ultimoError = "Fallo para poder reconocer al jugador.";
+            idJugadorError = idJugador;
+            actualizarDominioDTO();
+            this.dominio.setTipoEvento(TipoMensaje.ERROR);
+            notificarATodos();
+            return;
+        }
+        Carta c = cartas.getCarta(idCarta);
+        if (c == null) {
+            ultimoError = "No se pudo seleccionar la carta.";
+            idJugadorError = idJugador;
+            actualizarDominioDTO();
+            this.dominio.setTipoEvento(TipoMensaje.ERROR);
+            notificarA(j);
+            return;
+        }
+        j.seleccionarCarta(c);
+        ultimoError = "";
+        idJugadorError = null;
+
+        boolean todasListas = true;
+        for (Jugador jugador : jugadores) {
+            if (!jugador.isCartaSeleccionada()) {
+                todasListas = false;
+                break;
+            }
+        }
+        if (todasListas) {
+            estado = EstadoPartida.EN_CURSO;
+            mazo.barajar();
+        } else {
+            estado = EstadoPartida.SELECCIONANDO_CARTAS;
+        }
+        actualizarDominioDTO();
+        if (todasListas) {
+            this.dominio.setTipoEvento(TipoMensaje.PARTIDA_ARRANCADA);
+            notificarATodos();
+        } else {
+            this.dominio.setTipoEvento(TipoMensaje.CARTA_ASIGNADA);
+            notificarA(j);
+        }
+    }
+    
+    public List<CartaDTO> getCatalogo(){
+        List<CartaDTO> catalogo = new ArrayList<>();
+        for(Carta c : cartas.getCartas()){
+            catalogo.add(MapperDominio.aCartaDTO(c));
+        }
+        this.dominio.setTipoEvento(TipoMensaje.CATALOGO_DEVUELTO);
+        return catalogo;
     }
 }

@@ -15,7 +15,7 @@ import java.util.concurrent.LinkedBlockingQueue;
  */
 public class ColaMensajes {
     
-    private BlockingQueue<byte[]> cola;
+    private BlockingQueue<PaqueteRed> cola;
     private Thread hiloEnvio;
     private List<IObserverCola> suscriptores;
     
@@ -31,25 +31,25 @@ public class ColaMensajes {
         suscriptores.add(s);
     }
     
-    private void notificar(byte[] mensaje) {
+    private void notificar(PaqueteRed paquete) {
         for (IObserverCola s : suscriptores) {
             try {
-                s.update(mensaje);
+                s.update(paquete);
             } catch (RuntimeException e) {
                 e.printStackTrace();
             }
         }
     }
     
-    public void agregar(byte[] mensaje){
-        cola.add(mensaje);
+    public void agregar(PaqueteRed paquete){
+        cola.add(paquete);
     }
     
     private void despachar(){
         try{
             while(!Thread.currentThread().isInterrupted()){
-                byte[] mensaje = cola.take();
-                notificar(mensaje);
+                PaqueteRed paquete = cola.take();
+                notificar(paquete);
             }
         } catch(InterruptedException e){
             Thread.currentThread().interrupt();

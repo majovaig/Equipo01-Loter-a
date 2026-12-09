@@ -8,10 +8,9 @@ package com.mycompany.loteria_dominio;
 class DetalleJugador {
 
     private int puntaje;
-    private final Carta carta;
+    private Carta carta;
 
-    public DetalleJugador(Carta carta) {
-        this.carta = carta;
+    public DetalleJugador() {
     }
 
     public boolean marcarCasilla(long id, Tarjeta t) {
@@ -29,4 +28,10 @@ class DetalleJugador {
     public Carta getCarta() {
         return carta;
     }
+    
+    public void setCarta(Carta c){
+        c.setOcupada();
+        carta = c;
+    }
+    
 }

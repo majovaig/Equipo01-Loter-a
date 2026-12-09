@@ -4,6 +4,7 @@
  */
 package dtos;
 
+import com.mycompany.loteria_comun.enums.EstadoPartida;
 import java.io.Serializable;
 import java.util.List;
 
@@ -19,6 +20,7 @@ public class PartidaDTO implements Serializable {
     private List<AccionDTO> acciones;
     private List<JugadorDTO> jugadores;
     private JugadorDTO ganador;
+    private EstadoPartida estado;
     
     public PartidaDTO(){}
 
@@ -26,6 +28,7 @@ public class PartidaDTO implements Serializable {
         this.acciones = acciones;
         this.jugadores = jugadores;
         this.ganador = ganador;
+        this.estado = EstadoPartida.SELECCIONANDO_CARTAS;
     }
     
     public List<AccionDTO> getAcciones(){ return acciones; }
@@ -35,4 +38,8 @@ public class PartidaDTO implements Serializable {
     public List<JugadorDTO> getJugadores() { return jugadores; }
     
     public JugadorDTO getGanador(){ return ganador; }
+    
+    public EstadoPartida getEstado(){ return estado; }
+    
+    public void setEstado(EstadoPartida e){ this.estado = e; }
 }

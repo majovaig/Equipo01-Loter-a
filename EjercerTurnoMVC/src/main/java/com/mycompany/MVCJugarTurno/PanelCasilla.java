@@ -4,7 +4,7 @@
  */
 package com.mycompany.MVCJugarTurno;
 
-import dominio.Casilla;
+import dtos.CasillaDTO;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -22,13 +22,13 @@ import javax.swing.SwingConstants;
  */
 public class PanelCasilla extends JPanel {
 
-    private final Casilla casilla;
+    private final CasillaDTO casilla;
     private final JLabel lblNumero;
     private final JLabel lblNombre;
     private final JLabel lblFicha;
-    private Consumer<Casilla> onClick;
+    private Consumer<CasillaDTO> onClick;
 
-    public PanelCasilla(Casilla casilla) {
+    public PanelCasilla(CasillaDTO casilla) {
         this.casilla = casilla;
         setLayout(new BorderLayout());
         setPreferredSize(new Dimension(90, 110));
@@ -60,7 +60,7 @@ public class PanelCasilla extends JPanel {
         });
     }
 
-    public void setOnClick(Consumer<Casilla> onClick) {
+    public void setOnClick(Consumer<CasillaDTO> onClick) {
         this.onClick = onClick;
     }
 
@@ -76,7 +76,7 @@ public class PanelCasilla extends JPanel {
         }
     }
 
-    public Casilla getCasilla() {
+    public CasillaDTO getCasilla() {
         return casilla;
     }
 }

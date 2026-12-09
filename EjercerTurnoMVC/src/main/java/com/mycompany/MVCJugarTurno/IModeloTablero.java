@@ -4,10 +4,11 @@
  */
 package com.mycompany.MVCJugarTurno;
 
-import dominio.Accion;
-import dominio.Casilla;
-import dominio.Tarjeta;
+import com.mycompany.loteria_comun.enums.EstadoPartida;
+import dtos.AccionDTO;
+import dtos.CasillaDTO;
 import dtos.JugadorDTO;
+import dtos.TarjetaDTO;
 
 import java.util.List;
 
@@ -21,11 +22,11 @@ public interface IModeloTablero {
 
     public void notificarSubs();
 
-    public Tarjeta getTarjetaActual();
+    public TarjetaDTO getTarjetaActual();
 
     public Integer consultarPuntaje();
 
-    public List<Casilla> getCasillas();
+    public List<CasillaDTO> getCasillas();
 
     public String getError();
 
@@ -33,7 +34,7 @@ public interface IModeloTablero {
 
     public boolean[][] getMarcadas();
 
-    public List<Accion> getAcciones();
+    public List<AccionDTO> getAcciones();
 
     public int getSegundosRestantes();
 
@@ -42,5 +43,7 @@ public interface IModeloTablero {
     public boolean isPartidaTerminada();
 
     public String getNombreGanador();
+    
+    public EstadoPartida getEstadoPartida();
 
 }

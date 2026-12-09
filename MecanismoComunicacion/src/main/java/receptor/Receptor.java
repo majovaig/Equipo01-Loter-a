@@ -5,14 +5,13 @@
 package receptor;
 
 import cola.ColaMensajes;
-import cola.IObserverCola;
 import java.io.IOException;
 
 /**
  *
  * @author maria
  */
-public class Receptor implements IObserverCola {
+public class Receptor {
     
     private ColaMensajes cola;
     private ServidorTCP servidor;
@@ -23,7 +22,7 @@ public class Receptor implements IObserverCola {
         this.receptor = receptor;
         cola = new ColaMensajes();
         servidor = new ServidorTCP(puerto, cola);
-        cola.suscribir(this);
+        cola.suscribir(paquete -> receptor.update(paquete.getDatos()));
     }
     
     public void iniciar() throws IOException {
@@ -36,11 +35,5 @@ public class Receptor implements IObserverCola {
         servidor.cerrar();
         cola.cerrar();
     }
-
-    @Override
-    public void update(byte[] mensaje) {
-        if (receptor != null) {
-            receptor.update(mensaje);
-        }
-    }
+    
 }

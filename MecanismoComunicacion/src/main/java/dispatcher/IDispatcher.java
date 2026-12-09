@@ -10,5 +10,5 @@ package dispatcher;
  */
 public interface IDispatcher {
     
-    public void enviar(byte[] info);
+    public void enviar(byte[] info, String ip, int puerto);
 }

@@ -5,6 +5,7 @@
 package receptor;
 
 import cola.ColaMensajes;
+import cola.PaqueteRed;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -51,10 +52,10 @@ class ServidorTCP implements Runnable {
         try(Socket socket = s){
             byte[] mensaje = socket.getInputStream().readAllBytes();
             if(mensaje.length > 0){
-                colaDestino.agregar(mensaje);
+                colaDestino.agregar(new PaqueteRed(mensaje, null, 0));
             }
         } catch(IOException e){
-            // se vayó la conexión
+            // se falló la conexión
         }
     }
     

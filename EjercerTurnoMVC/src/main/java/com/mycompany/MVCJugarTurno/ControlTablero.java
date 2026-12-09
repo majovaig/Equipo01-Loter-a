@@ -4,8 +4,8 @@
  */
 package com.mycompany.MVCJugarTurno;
 
-import dominio.Accion;
-import dominio.Casilla;
+import dtos.AccionDTO;
+import dtos.CasillaDTO;
 
 /**
  * Controlador (MVC) del tablero de la lotería.
@@ -22,34 +22,17 @@ import dominio.Casilla;
 public class ControlTablero {
 
     private final ModeloTablero modelo;
-    private final IEnviadorAccionesMVC enviadorRed;
+    private final Runnable alAbandonar;
 
     /**
      * Crea el controlador solo con el modelo local (modo standalone/mock).
      *
      * @param modelo modelo del tablero (implementación de {@code IModeloTablero})
+     * @param alAbandonar
      */
-    public ControlTablero(ModeloTablero modelo) {
-        this(modelo, null);
-    }
-
-    /**
-     * Crea el controlador con el modelo del tablero y el canal de salida hacia el Blackboard.
-     *
-     * @param modelo modelo del tablero
-     * @param enviadorRed abstracción para despachar acciones hacia el Blackboard remoto
-     */
-    public ControlTablero(ModeloTablero modelo, IEnviadorAccionesMVC enviadorRed) {
+    public ControlTablero(ModeloTablero modelo, Runnable alAbandonar) {
         this.modelo = modelo;
-        this.enviadorRed = enviadorRed;
-    }
-
-    /**
-     * Anuncia la tarjeta que gritó el gritón (modo local).
-     */
-    public void gritarTarjeta() {
-        modelo.gritarTarjeta();
-        modelo.getTarjetaActual();
+        this.alAbandonar = alAbandonar;
     }
 
     /**
@@ -57,11 +40,8 @@ public class ControlTablero {
      *
      * @param casilla casilla seleccionada por el jugador
      */
-    public void marcarCasilla(Casilla casilla) {
+    public void marcarCasilla(CasillaDTO casilla) {
         modelo.marcarCasilla(casilla);
-        if (enviadorRed != null) {
-            enviadorRed.enviarMarcarCasilla(casilla);
-        }
     }
 
     /**
@@ -69,11 +49,8 @@ public class ControlTablero {
      *
      * @param accion acción/patrón a reclamar
      */
-    public void reclamarPuntaje(Accion accion) {
+    public void reclamarPuntaje(AccionDTO accion) {
         modelo.reclamarPuntaje(accion);
-        if (enviadorRed != null && accion != null) {
-            enviadorRed.enviarReclamarAccion(accion.getNombre());
-        }
     }
 
     /**
@@ -89,8 +66,10 @@ public class ControlTablero {
      * Libera los recursos de red cuando el jugador abandona la partida.
      */
     public void abandonarPartida() {
-        if (enviadorRed != null) {
-            enviadorRed.desconectar();
-        }
+        if(alAbandonar != null) alAbandonar.run();
+    }
+    
+    public void iniciarJuego(){
+        modelo.iniciarPartida();
     }
 }

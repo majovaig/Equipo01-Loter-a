@@ -14,11 +14,11 @@ class Jugador {
     private boolean ganador;
     private final DetalleJugador detalle;
 
-    public Jugador(long id, String nombre, String imagen, Carta carta) {
+    public Jugador(long id, String nombre, String imagen) {
         this.id = id;
         this.nombre = nombre;
         this.imagen = imagen;
-        this.detalle = new DetalleJugador(carta);
+        this.detalle = new DetalleJugador();
     }
 
     public boolean marcarCasilla(long idCasilla, Tarjeta t) {
@@ -69,5 +69,13 @@ class Jugador {
 
     public DetalleJugador getDetalle() {
         return detalle;
+    }
+    
+    public void seleccionarCarta(Carta c){
+        detalle.setCarta(c);
+    }
+    
+    public boolean isCartaSeleccionada(){
+        return detalle.getCarta() != null;
     }
 }

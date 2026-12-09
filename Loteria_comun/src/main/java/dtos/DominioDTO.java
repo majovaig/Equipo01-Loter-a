@@ -1,7 +1,9 @@
 package dtos;
 
 import com.mycompany.loteria_comun.enums.EstadoPartida;
+import com.mycompany.loteria_comun.enums.TipoMensaje;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * Instantánea del estado compartido del Blackboard (Dominio) enviada a las vistas.
@@ -12,12 +14,15 @@ public class DominioDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;
     private JugadorDTO ganador;
+    private JugadorDTO jugadorNotificado;
     private PartidaDTO partida;
     private TarjetaDTO tarjetaActual;
     private String mensajeError;
     private Long idJugadorError;
     private boolean partidaTerminada;
     private EstadoPartida estado;
+    private TipoMensaje tipoEvento;
+    private List<JugadorDTO> jugadores;
 
     public DominioDTO() {
     }
@@ -91,5 +96,29 @@ public class DominioDTO implements Serializable {
 
     public void setEstado(EstadoPartida estado) {
         this.estado = estado;
+    }
+    
+    public JugadorDTO getJugadorNotificado(){
+        return jugadorNotificado;
+    }
+    
+    public void setJugadorNotificado(JugadorDTO j){
+        this.jugadorNotificado = j;
+    }
+    
+    public TipoMensaje getTipoEvento(){
+        return tipoEvento;
+    }
+    
+    public void setTipoEvento(TipoMensaje t){
+        this.tipoEvento = t;
+    }
+    
+    public List<JugadorDTO> getJugadores(){
+        return jugadores;
+    }
+    
+    public void setJugadores(List<JugadorDTO> jugadores){
+        this.jugadores = jugadores;
     }
 }

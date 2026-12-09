@@ -29,7 +29,7 @@ public class Prueba implements IReceptorExterno {
     }
     
     public void enviar(String texto){
-        dispatcher.enviar(Serializador.serializar(texto));
+        //dispatcher.enviar(Serializador.serializar(texto));
     }
     
     @Override

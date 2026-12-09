@@ -5,76 +5,92 @@
 package com.mycompany.MVCJugarTurno;
 
 import com.mycompany.loteria_comun.enums.EstadoPartida;
-import dominio.Accion;
-import dominio.Carta;
-import dominio.Casilla;
-import dominio.CatalogoLoteria;
-import dominio.Jugador;
-import dominio.Partida;
-import dominio.Tarjeta;
+import com.mycompany.loteria_comun.enums.NombreAccion;
+import com.mycompany.loteria_comun.enums.NombreTarjeta;
+import com.mycompany.loteria_comun.enums.TipoMensaje;
+import dispatcher.IDispatcher;
 import dtos.AccionDTO;
+import dtos.AccionReclamadaDTO;
 import dtos.CasillaDTO;
+import dtos.CasillaMarcadaDTO;
 import dtos.DominioDTO;
+import dtos.EstadoActualizadoDTO;
 import dtos.JugadorDTO;
-import interfaz.ILoteria;
+import dtos.MarcarCasillaDTO;
+import dtos.MensajeDTO;
+import dtos.PartidaDTO;
+import dtos.PartidaTerminadaDTO;
+import dtos.ReclamarAccionDTO;
+import dtos.TarjetaDTO;
+import dtos.TarjetaTiradaDTO;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import javax.swing.SwingUtilities;
+import receptor.IReceptorExterno;
+import serializadora.ISerializadora;
 
 /**
  *
  * @author maria
  */
-public class ModeloTablero implements IModeloTablero {
+public class ModeloTablero implements IModeloTablero, IReceptorExterno {
     
-    private final List<IObserverTablero> observadores = new ArrayList<>();
-    private final ILoteria fachada;
-    private final Partida partida;
-    private final List<Casilla> casillas;
-    private final List<Tarjeta> mazoGriton;
+    private final List<IObserverTablero> observadores = new CopyOnWriteArrayList<>();
+    private final PartidaDTO partida;
+    private final List<CasillaDTO> casillas;
+    private ISerializadora serializadora;
+    private IDispatcher dispatcher;
     private final String nombreJugadorLocal;
     private Long idJugadorLocal;
-
-    private Tarjeta tarjetaActual;
+    private TarjetaDTO tarjetaActual;
     private String error = "";
+    private final JugadorDTO jugador;
     private Integer puntajeAcumulado = 0;
     private final List<JugadorDTO> rivales = new ArrayList<>();
     private boolean partidaTerminada = false;
     private String nombreGanador = "";
+    private String ip;
+    private int puerto;
+    private TipoMensaje tipo;
     // Mandarlo a negocio
     public static final int DURACION_TARJETA_SEGUNDOS = 10;
     private int indiceMazo = 0;
     private int segundosRestantes = DURACION_TARJETA_SEGUNDOS;
     
-    public ModeloTablero(ILoteria loteria, String nombreJugadorLocal) {
-        this.fachada = loteria;
+    public ModeloTablero(String nombreJugadorLocal, JugadorDTO j, PartidaDTO p) {
+        this.jugador = j;
+        this.idJugadorLocal = j.getId();
         this.nombreJugadorLocal = nombreJugadorLocal;
-        this.casillas = CatalogoLoteria.tablaAleatoria();
-        this.mazoGriton = CatalogoLoteria.mazoBarajado();
-
-        this.partida = new Partida(
-                List.of(new Jugador(nombreJugadorLocal, "avatar_local")),
-                new ArrayList<>()
-        );
+        this.casillas = jugador.getDetalle().getCarta().getCasillas();
+        this.partida = p;
     }
 
     public void setIdJugadorLocal(Long idJugadorLocal) {
         this.idJugadorLocal = idJugadorLocal;
     }
+    
+    public void setDispatcher(IDispatcher d){
+        this.dispatcher = d;
+    }
+    
+    public void setDestino(String ip, int puerto){
+        this.ip = ip;
+        this.puerto = puerto;
+    }
 
+    public void setSerializadora(ISerializadora s){
+        this.serializadora = s;
+    }
     
     @Override
-    public Tarjeta getTarjetaActual() {
+    public TarjetaDTO getTarjetaActual() {
         return tarjetaActual;
     }
 
-    public void marcarCasilla(Casilla casilla) {
-        if (fachada.marcarCasilla(casilla, tarjetaActual)) {
-            casilla.setMarcada(true);
-            error = "";
-        } else {
-            error = "La casilla seleccionada no coincide con la tarjeta cantada.";
-        }
+    public void marcarCasilla(CasillaDTO casilla) {
+        dispatcher.enviar(serializadora.serializar(new MarcarCasillaDTO(casilla, jugador, "Marcar casilla")), ip, puerto);
         notificarSubs();
     }
 
@@ -82,25 +98,20 @@ public class ModeloTablero implements IModeloTablero {
         throw new UnsupportedOperationException("Not supported yet.");
     }
 
-    public void reclamarPuntaje(Accion accion) {
-        Accion real = encontrarAccion(accion.getNombre());
+    public void reclamarPuntaje(AccionDTO accion) {
+        AccionDTO real = encontrarAccion(accion.getNombre());
         if (real == null) {
             error = "La jugada seleccionada no está disponible.";
             notificarSubs();
             return;
         }
-        if (fachada.reclamarPuntaje(real, getMarcadas())) {
-            error = "";
-            puntajeAcumulado += real.getPuntaje();
-        } else {
-            error = "No cumples con el patrón requerido o la jugada ya fue reclamada.";
-        }
+        dispatcher.enviar(serializadora.serializar(new ReclamarAccionDTO(accion.getNombre(), jugador, "Reclamar la acción.")), ip, puerto);
         notificarSubs();
     }
 
-    private Accion encontrarAccion(String nombre) {
-        for (Accion a : partida.getAcciones()) {
-            if (a.getNombre().equalsIgnoreCase(nombre)) {
+    private AccionDTO encontrarAccion(NombreAccion nombre) {
+        for (AccionDTO a : partida.getAcciones()) {
+            if (a.getNombre().equals(nombre)) {
                 return a;
             }
         }
@@ -117,7 +128,7 @@ public class ModeloTablero implements IModeloTablero {
         observadores.add(observador);
     }
 
-    public void setTarjetaActual(Tarjeta tarjeta) {
+    public void setTarjetaActual(TarjetaDTO tarjeta) {
         this.tarjetaActual = tarjeta;
         this.error = "";
         notificarSubs();
@@ -140,10 +151,9 @@ public class ModeloTablero implements IModeloTablero {
         if (dominioDTO.getTarjetaActual() != null) {
             int nuevoNumero = dominioDTO.getTarjetaActual().getNumero();
             boolean cambioTarjeta = this.tarjetaActual == null || this.tarjetaActual.getNumero() != nuevoNumero;
-            String nombreTarjeta = dominioDTO.getTarjetaActual().getNombre() != null
-                    ? dominioDTO.getTarjetaActual().getNombre().getEtiqueta()
-                    : "";
-            this.tarjetaActual = new Tarjeta(
+            NombreTarjeta nombreTarjeta = dominioDTO.getTarjetaActual().getNombre() != null
+                    ? dominioDTO.getTarjetaActual().getNombre() : NombreTarjeta.UNKNOWN;
+            this.tarjetaActual = new TarjetaDTO(
                     nuevoNumero,
                     nombreTarjeta,
                     dominioDTO.getTarjetaActual().getImagen()
@@ -172,11 +182,11 @@ public class ModeloTablero implements IModeloTablero {
             }
 
             if (dominioDTO.getPartida().getAcciones() != null) {
-                List<Accion> accionesActualizadas = new ArrayList<>();
+                List<AccionDTO> accionesActualizadas = new ArrayList<>();
                 for (AccionDTO aDto : dominioDTO.getPartida().getAcciones()) {
                     if (aDto.getNombre() != null) {
-                        accionesActualizadas.add(new Accion(
-                                formatearNombreAccion(aDto.getNombre()),
+                        accionesActualizadas.add(new AccionDTO(
+                                aDto.getNombre(),
                                 aDto.getPuntaje(),
                                 aDto.isRealizada()
                         ));
@@ -208,11 +218,11 @@ public class ModeloTablero implements IModeloTablero {
 
     private void sincronizarCasillasLocales(List<CasillaDTO> casillasServidor) {
         for (CasillaDTO dto : casillasServidor) {
-            for (Casilla local : casillas) {
+            for (CasillaDTO local : casillas) {
                 if (local.getFila() == dto.getFila() && local.getColumna() == dto.getColumna()) {
                     local.setNumero(dto.getNumero());
                     if (dto.getNombre() != null) {
-                        local.setNombre(dto.getNombre().getEtiqueta());
+                        local.setNombre(dto.getNombre());
                     }
                     if (dto.getImagen() != null) {
                         local.setImagen(dto.getImagen());
@@ -243,18 +253,8 @@ public class ModeloTablero implements IModeloTablero {
         };
     }
 
-    public void gritarTarjeta() {
-        if (indiceMazo >= mazoGriton.size()) {
-            indiceMazo = 0;
-        }
-        tarjetaActual = mazoGriton.get(indiceMazo++);
-        error = "";
-        segundosRestantes = 5;
-        notificarSubs();
-    }
-
     @Override
-    public List<Casilla> getCasillas() {
+    public List<CasillaDTO> getCasillas() {
         return casillas;
     }
 
@@ -271,14 +271,14 @@ public class ModeloTablero implements IModeloTablero {
     @Override
     public boolean[][] getMarcadas() {
         boolean[][] m = new boolean[4][4];
-        for (Casilla c : casillas) {
+        for (CasillaDTO c : casillas) {
             m[c.getFila()][c.getColumna()] = c.isMarcada();
         }
         return m;
     }
 
     @Override
-    public List<Accion> getAcciones() {
+    public List<AccionDTO> getAcciones() {
         return partida.getAcciones();
     }
 
@@ -307,9 +307,108 @@ public class ModeloTablero implements IModeloTablero {
         notificarSubs();
     }
 
+    @Override
     public void notificarSubs() {
         for (IObserverTablero obs : observadores) {
             obs.update(this);
+        }
+    }
+    
+    public void iniciarPartida(){
+        partida.setEstado(EstadoPartida.EN_CURSO);
+    }
+    
+    @Override
+    public EstadoPartida getEstadoPartida(){
+        return partida.getEstado();
+    }
+
+    @Override
+    public void update(byte[] mensaje) {
+        MensajeDTO m = serializadora.deserializar(mensaje);
+        if(m == null) return;
+        switch(m){
+            case CasillaMarcadaDTO cm -> {
+            JugadorDTO jActualizado = cm.getJugador();
+            if (jActualizado != null) {
+                if (esJugadorLocal(jActualizado)) {
+                    if (jActualizado.getDetalle() != null && jActualizado.getDetalle().getCarta() != null) {
+                        sincronizarCasillasLocales(jActualizado.getDetalle().getCarta().getCasillas());
+                    }
+                } else {
+                    for (int i = 0; i < rivales.size(); i++) {
+                        JugadorDTO r = rivales.get(i);
+                        boolean mismoId = r.getId() != null && r.getId().equals(jActualizado.getId());
+                        boolean mismoNombre = r.getNombre() != null && r.getNombre().equalsIgnoreCase(jActualizado.getNombre());
+                            if (mismoId || mismoNombre) {
+                            rivales.set(i, jActualizado);
+                            break;
+                        }
+                    }
+                }
+                error = "";
+            }
+        }
+        case AccionReclamadaDTO ar -> {
+            JugadorDTO jActualizado = ar.getJugador();
+            if (jActualizado != null && jActualizado.getDetalle() != null) {
+                if (esJugadorLocal(jActualizado)) {
+                    this.puntajeAcumulado = jActualizado.getDetalle().getPuntaje();
+                } else {
+                    for (int i = 0; i < rivales.size(); i++) {
+                        if (rivales.get(i).getId().equals(jActualizado.getId())) {
+                            rivales.set(i, jActualizado);
+                            break;
+                        }
+                    }
+                }
+            }
+            if (ar.getAcciones() != null) {
+                partida.getAcciones().clear();
+                partida.getAcciones().addAll(ar.getAcciones());
+            }
+            error = "El jugador " + ar.getJugador().getNombre() + " realizó " + formatearNombreAccion(ar.getAccion()); 
+        }
+        case PartidaTerminadaDTO pt -> {
+            this.partidaTerminada = true;
+            if (pt.getJugadores() != null) {
+                JugadorDTO ganador = new JugadorDTO();
+                int maxPuntaje = 0;
+                for(JugadorDTO j : pt.getJugadores()){
+                    if(j.getDetalle().getPuntaje() > maxPuntaje){
+                        maxPuntaje = j.getDetalle().getPuntaje();
+                        ganador = j;
+                        }
+                    }
+                this.nombreGanador = ganador.getNombre();
+                }
+            }
+            case TarjetaTiradaDTO tt -> { 
+                tarjetaActual = tt.getTarjeta(); 
+                segundosRestantes = DURACION_TARJETA_SEGUNDOS;
+                error = "";
+            }
+            case EstadoActualizadoDTO eu -> {
+                SwingUtilities.invokeLater(() -> sincronizarDesdeBlackboard(eu.getDominio()));
+                return;
+            }
+            default -> {
+                error = m.getDetalleMensaje();
+                tipo = m.getTipo();
+                notificarSubs();
+            }
+        }
+        SwingUtilities.invokeLater(this::notificarSubs);
+    }
+    
+    public void cargarRivalesDesdePartida() {
+        if (partida != null && partida.getJugadores() != null) {
+            this.rivales.clear();
+            for (JugadorDTO jDto : partida.getJugadores()) {
+                if (!esJugadorLocal(jDto)) {
+                    this.rivales.add(jDto);
+                }
+            }
         }
     }
 }

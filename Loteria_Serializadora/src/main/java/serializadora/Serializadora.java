@@ -7,16 +7,22 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mycompany.loteria_comun.enums.TipoMensaje;
+import dtos.AccionReclamadaDTO;
 import dtos.CartaSeleccionadaDTO;
+import dtos.CasillaMarcadaDTO;
+import dtos.CatalogoDevueltoDTO;
 import dtos.EstadoActualizadoDTO;
+import dtos.GetCatalogoDTO;
 import dtos.JugadorDTO;
 import dtos.JugadorRegistradoDTO;
 import dtos.MarcarCasillaDTO;
 import dtos.MensajeDTO;
 import dtos.PartidaArrancadaDTO;
+import dtos.PartidaTerminadaDTO;
 import dtos.ReclamarAccionDTO;
 import dtos.RegistrarJugadorDTO;
 import dtos.SeleccionarCartaDTO;
+import dtos.TarjetaTiradaDTO;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
@@ -27,24 +33,40 @@ class Serializadora implements ISerializadora, IDeserializadoraParcial {
 
     private static final String CAMPO_TIPO_EVENTO = "tipoEvento";
 
-    private static final Map<TipoMensaje, Class<? extends MensajeDTO>> CLASES_POR_TIPO = Map.of(
-            TipoMensaje.REGISTRAR_JUGADOR, RegistrarJugadorDTO.class,
-            TipoMensaje.MARCAR_CASILLA, MarcarCasillaDTO.class,
-            TipoMensaje.RECLAMAR_ACCION, ReclamarAccionDTO.class,
-            TipoMensaje.JUGADOR_REGISTRADO, JugadorRegistradoDTO.class,
-            TipoMensaje.ESTADO, EstadoActualizadoDTO.class
+    private static final Map<TipoMensaje, Class<? extends MensajeDTO>> CLASES_POR_TIPO = Map.ofEntries(
+            Map.entry(TipoMensaje.REGISTRAR_JUGADOR, RegistrarJugadorDTO.class),
+            Map.entry(TipoMensaje.MARCAR_CASILLA, MarcarCasillaDTO.class),
+            Map.entry(TipoMensaje.RECLAMAR_ACCION, ReclamarAccionDTO.class),
+            Map.entry(TipoMensaje.JUGADOR_REGISTRADO, JugadorRegistradoDTO.class),
+            Map.entry(TipoMensaje.ESTADO, EstadoActualizadoDTO.class),
+            Map.entry(TipoMensaje.SOLICITAR_CATALOGO, GetCatalogoDTO.class),
+            Map.entry(TipoMensaje.CATALOGO_DEVUELTO, CatalogoDevueltoDTO.class),
+            Map.entry(TipoMensaje.SELECCIONAR_CARTA, SeleccionarCartaDTO.class),
+            Map.entry(TipoMensaje.CARTA_ASIGNADA, CartaSeleccionadaDTO.class),
+            Map.entry(TipoMensaje.PARTIDA_ARRANCADA, PartidaArrancadaDTO.class),
+            Map.entry(TipoMensaje.TARJETA_TIRADA, TarjetaTiradaDTO.class),
+            Map.entry(TipoMensaje.CASILLA_MARCADA, CasillaMarcadaDTO.class),
+            Map.entry(TipoMensaje.ACCION_RECLAMADA, AccionReclamadaDTO.class),
+            Map.entry(TipoMensaje.PARTIDA_TERMINADA, PartidaTerminadaDTO.class),
+            Map.entry(TipoMensaje.ERROR, MensajeDTO.class)
     );
 
-    private static final Map<String, Class<? extends MensajeDTO>> CLASES_POR_NOMBRE = Map.of(
-            RegistrarJugadorDTO.class.getSimpleName(), RegistrarJugadorDTO.class,
-            MarcarCasillaDTO.class.getSimpleName(), MarcarCasillaDTO.class,
-            ReclamarAccionDTO.class.getSimpleName(), ReclamarAccionDTO.class,
-            JugadorRegistradoDTO.class.getSimpleName(), JugadorRegistradoDTO.class,
-            EstadoActualizadoDTO.class.getSimpleName(), EstadoActualizadoDTO.class,
-            SeleccionarCartaDTO.class.getSimpleName(), SeleccionarCartaDTO.class,
-            CartaSeleccionadaDTO.class.getSimpleName(), CartaSeleccionadaDTO.class,
-            PartidaArrancadaDTO.class.getSimpleName(), PartidaArrancadaDTO.class,
-            MensajeDTO.class.getSimpleName(), MensajeDTO.class
+    private static final Map<String, Class<? extends MensajeDTO>> CLASES_POR_NOMBRE = Map.ofEntries(
+            Map.entry(RegistrarJugadorDTO.class.getSimpleName(), RegistrarJugadorDTO.class),
+            Map.entry(MarcarCasillaDTO.class.getSimpleName(), MarcarCasillaDTO.class),
+            Map.entry(ReclamarAccionDTO.class.getSimpleName(), ReclamarAccionDTO.class),
+            Map.entry(JugadorRegistradoDTO.class.getSimpleName(), JugadorRegistradoDTO.class),
+            Map.entry(EstadoActualizadoDTO.class.getSimpleName(), EstadoActualizadoDTO.class),
+            Map.entry(SeleccionarCartaDTO.class.getSimpleName(), SeleccionarCartaDTO.class),
+            Map.entry(CartaSeleccionadaDTO.class.getSimpleName(), CartaSeleccionadaDTO.class),
+            Map.entry(PartidaArrancadaDTO.class.getSimpleName(), PartidaArrancadaDTO.class),
+            Map.entry(GetCatalogoDTO.class.getSimpleName(), GetCatalogoDTO.class),
+            Map.entry(CatalogoDevueltoDTO.class.getSimpleName(), CatalogoDevueltoDTO.class),
+            Map.entry(TarjetaTiradaDTO.class.getSimpleName(), TarjetaTiradaDTO.class),
+            Map.entry(CasillaMarcadaDTO.class.getSimpleName(), CasillaMarcadaDTO.class),
+            Map.entry(AccionReclamadaDTO.class.getSimpleName(), AccionReclamadaDTO.class),
+            Map.entry(PartidaTerminadaDTO.class.getSimpleName(), PartidaTerminadaDTO.class),
+            Map.entry(MensajeDTO.class.getSimpleName(), MensajeDTO.class)
     );
 
     private final Gson gson = new GsonBuilder().create();
@@ -98,6 +120,7 @@ class Serializadora implements ISerializadora, IDeserializadoraParcial {
             case ReclamarAccionDTO r -> r.getJugador();
             case JugadorRegistradoDTO j -> j.getJugador();
             case SeleccionarCartaDTO s -> s.getJugador();
+            case GetCatalogoDTO g -> g.getJugador();
             default -> null;
         };
         if (jugador == null) {

@@ -1,7 +1,9 @@
 package com.mycompany.loteria_dominio;
 
 import com.mycompany.loteria_comun.enums.NombreAccion;
+import dtos.CartaDTO;
 import dtos.CasillaDTO;
+import dtos.CatalogoCartasDTO;
 import dtos.JugadorDTO;
 
 
@@ -18,4 +20,8 @@ public interface IDominio {
     public void reclamarAccion(NombreAccion accion, JugadorDTO jugador);
     
     public void suscribir(IObserverDominio s);
+    
+    public void seleccionarCarta(CartaDTO c, JugadorDTO j);
+    
+    public CatalogoCartasDTO getCatalogoCartas();
 }
