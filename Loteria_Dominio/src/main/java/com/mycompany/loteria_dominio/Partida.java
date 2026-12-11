@@ -4,6 +4,7 @@ import com.mycompany.loteria_comun.enums.EstadoPartida;
 import com.mycompany.loteria_comun.enums.NombreAccion;
 import com.mycompany.loteria_comun.enums.TipoMensaje;
 import dtos.CartaDTO;
+import dtos.CatalogoCartasDTO;
 import dtos.DominioDTO;
 import dtos.JugadorDTO;
 import java.util.ArrayList;
@@ -315,12 +316,25 @@ class Partida {
         }
     }
     
-    public List<CartaDTO> getCatalogo(){
+    public void getCatalogo(Long idJugador){
+        Jugador j = getJugador(idJugador);
+        if(j == null){
+            ultimoError = "Este jugador no está en la partida!";
+            idJugadorError = idJugador;
+            actualizarDominioDTO();
+            this.dominio.setTipoEvento(TipoMensaje.ERROR);
+            notificarA(j);
+            return;
+        }
         List<CartaDTO> catalogo = new ArrayList<>();
         for(Carta c : cartas.getCartas()){
             catalogo.add(MapperDominio.aCartaDTO(c));
         }
+        actualizarDominioDTO();
         this.dominio.setTipoEvento(TipoMensaje.CATALOGO_DEVUELTO);
-        return catalogo;
+        CatalogoCartasDTO dto = new CatalogoCartasDTO();
+        dto.setCartas(catalogo);
+        this.dominio.setCatalogo(dto);
+        notificarA(j);
     }
 }

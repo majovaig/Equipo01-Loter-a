@@ -12,7 +12,6 @@ import dispatcher.IDispatcher;
 import dtos.AccionReclamadaDTO;
 import dtos.CartaSeleccionadaDTO;
 import dtos.CasillaMarcadaDTO;
-import dtos.CatalogoCartasDTO;
 import dtos.CatalogoDevueltoDTO;
 import dtos.DominioDTO;
 import dtos.EstadoActualizadoDTO;
@@ -72,10 +71,7 @@ public class ClienteRemoto extends FuenteConocimiento implements IFuenteNotifica
             case SeleccionarCartaDTO sc -> 
                     dominio.seleccionarCarta(sc.getCarta(), resolverJugador(sc.getJugador()));
             case GetCatalogoDTO gc -> {
-                    CatalogoCartasDTO cartas = dominio.getCatalogoCartas(); 
-                    CatalogoDevueltoDTO mensaje = new CatalogoDevueltoDTO(TipoMensaje.CATALOGO_DEVUELTO, "Se regresó el catálogo con las cartas del juego.", cartas);
-                    byte[] mensajeCrudo = serializador.serializar(mensaje);
-                    dispatcher.enviar(mensajeCrudo, ip, puerto);
+                      dominio.getCatalogoCartas(resolverJugador(gc.getJugador()));
             }
             case null, default -> {
             }
@@ -124,6 +120,7 @@ public class ClienteRemoto extends FuenteConocimiento implements IFuenteNotifica
             case PARTIDA_ARRANCADA -> new PartidaArrancadaDTO(TipoMensaje.PARTIDA_ARRANCADA, "La partida ya comenzó.", p);
             case ACCION_RECLAMADA -> new AccionReclamadaDTO(TipoMensaje.ACCION_RECLAMADA, "Acción reclamada correctamente.", accionReclamando, dominio.getJugadorNotificado(), p.getAcciones());
             case PARTIDA_TERMINADA -> new PartidaTerminadaDTO(TipoMensaje.PARTIDA_TERMINADA, "La partida terminó!", dominio.getJugadores());
+            case CATALOGO_DEVUELTO -> new CatalogoDevueltoDTO(TipoMensaje.CATALOGO_DEVUELTO, "Se regresó el catálogo con las cartas del juego.", dominio.getCatalogoCartas());
             case TARJETA_TIRADA -> new TarjetaTiradaDTO(TipoMensaje.TARJETA_TIRADA, "Tarjeta gritada", dominio.getTarjetaActual());
             case null, default -> new EstadoActualizadoDTO(dominio);
             };

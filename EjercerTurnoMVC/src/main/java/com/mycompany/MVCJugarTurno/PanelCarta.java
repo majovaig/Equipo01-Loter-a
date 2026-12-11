@@ -4,6 +4,7 @@
  */
 package com.mycompany.MVCJugarTurno;
 
+import dtos.CartaDTO;
 import dtos.CasillaDTO;
 
 import java.awt.BorderLayout;
@@ -11,7 +12,6 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
@@ -27,11 +27,11 @@ public class PanelCarta extends JPanel{
 
     private final Map<CasillaDTO, PanelCasilla> paneles = new HashMap<>();
 
-    public PanelCarta(List<CasillaDTO> casillas, Consumer<CasillaDTO> alMarcar) {
+    public PanelCarta(CartaDTO carta, Consumer<CasillaDTO> alMarcar) {
         setLayout(new BorderLayout(0, 6));
         setOpaque(false);
 
-        JLabel titulo = new JLabel("TABLA 10", SwingConstants.CENTER);
+        JLabel titulo = new JLabel("TABLA " + carta.getNumeroTablero(), SwingConstants.CENTER);
         titulo.setFont(new Font("Serif", Font.BOLD, 18));
         titulo.setForeground(new Color(80, 40, 20));
 
@@ -39,7 +39,7 @@ public class PanelCarta extends JPanel{
         grid.setOpaque(false);
         grid.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
-        for (CasillaDTO c : casillas) {
+        for (CasillaDTO c : carta.getCasillas()) {
             PanelCasilla pc = new PanelCasilla(c);
             pc.setOnClick(alMarcar);
             paneles.put(c, pc);

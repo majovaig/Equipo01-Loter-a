@@ -3,7 +3,6 @@ package com.mycompany.loteria_dominio;
 import com.mycompany.loteria_comun.enums.NombreAccion;
 import dtos.CartaDTO;
 import dtos.CasillaDTO;
-import dtos.CatalogoCartasDTO;
 import dtos.JugadorDTO;
 
 
@@ -23,5 +22,5 @@ public interface IDominio {
     
     public void seleccionarCarta(CartaDTO c, JugadorDTO j);
     
-    public CatalogoCartasDTO getCatalogoCartas();
+    public void getCatalogoCartas(JugadorDTO j);
 }

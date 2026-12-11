@@ -23,6 +23,7 @@ public class DominioDTO implements Serializable {
     private EstadoPartida estado;
     private TipoMensaje tipoEvento;
     private List<JugadorDTO> jugadores;
+    private CatalogoCartasDTO catalogo;
 
     public DominioDTO() {
     }
@@ -120,5 +121,13 @@ public class DominioDTO implements Serializable {
     
     public void setJugadores(List<JugadorDTO> jugadores){
         this.jugadores = jugadores;
+    }
+    
+    public CatalogoCartasDTO getCatalogoCartas(){
+        return this.catalogo;
+    }
+    
+    public void setCatalogo(CatalogoCartasDTO c){
+        this.catalogo = c;
     }
 }

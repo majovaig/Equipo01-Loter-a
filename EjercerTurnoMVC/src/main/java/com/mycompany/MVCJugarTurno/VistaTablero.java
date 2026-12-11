@@ -72,7 +72,7 @@ public class VistaTablero extends JFrame implements IObserverTablero {
         // Los componentes existentes conservan su lógica; aquí sólo se ajusta
         // su tamaño y su jerarquía visual.
         panelTarjeta = new PanelTarjetaActual();
-        panelCarta = new PanelCarta(modelo.getCasillas(), this::onMarcarCasilla);
+        panelCarta = new PanelCarta(modelo.getCartaJugador(), this::onMarcarCasilla);
         panelTarjeta.setPreferredSize(new Dimension(120, 244));
         panelTarjeta.setMinimumSize(new Dimension(120, 244));
         panelTarjeta.setMaximumSize(new Dimension(120, 244));

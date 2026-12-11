@@ -11,6 +11,7 @@ import com.mycompany.loteria_comun.enums.TipoMensaje;
 import dispatcher.IDispatcher;
 import dtos.AccionDTO;
 import dtos.AccionReclamadaDTO;
+import dtos.CartaDTO;
 import dtos.CasillaDTO;
 import dtos.CasillaMarcadaDTO;
 import dtos.DominioDTO;
@@ -410,5 +411,10 @@ public class ModeloTablero implements IModeloTablero, IReceptorExterno {
                 }
             }
         }
+    }
+    
+    @Override
+    public CartaDTO getCartaJugador(){
+        return jugador.getDetalle().getCarta();
     }
 }

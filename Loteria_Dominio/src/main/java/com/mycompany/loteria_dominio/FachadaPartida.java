@@ -3,9 +3,7 @@ package com.mycompany.loteria_dominio;
 import com.mycompany.loteria_comun.enums.NombreAccion;
 import dtos.CartaDTO;
 import dtos.CasillaDTO;
-import dtos.CatalogoCartasDTO;
 import dtos.JugadorDTO;
-import java.util.List;
 
 /**
  * 
@@ -51,11 +49,8 @@ class FachadaPartida implements IDominio {
     }
     
     @Override
-    public synchronized CatalogoCartasDTO getCatalogoCartas(){
-        List<CartaDTO> cartas = partida.getCatalogo();
-        CatalogoCartasDTO c = new CatalogoCartasDTO();
-        c.setCartas(cartas);
-        return c;
+    public synchronized void getCatalogoCartas(JugadorDTO j){
+        partida.getCatalogo(j.getId());
     }
     
 }

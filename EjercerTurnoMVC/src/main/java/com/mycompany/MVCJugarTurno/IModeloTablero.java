@@ -6,6 +6,7 @@ package com.mycompany.MVCJugarTurno;
 
 import com.mycompany.loteria_comun.enums.EstadoPartida;
 import dtos.AccionDTO;
+import dtos.CartaDTO;
 import dtos.CasillaDTO;
 import dtos.JugadorDTO;
 import dtos.TarjetaDTO;
@@ -45,5 +46,7 @@ public interface IModeloTablero {
     public String getNombreGanador();
     
     public EstadoPartida getEstadoPartida();
+    
+    public CartaDTO getCartaJugador();
 
 }
